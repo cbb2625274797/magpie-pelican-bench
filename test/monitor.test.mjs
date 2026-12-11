@@ -200,6 +200,88 @@ test("runner exceptions, catalog race 409 and completed warnings are explicit an
   assert.ok(!JSON.stringify(snapshot).includes('"output"'));
 });
 
+test("keeps only each model's latest complete pelican artwork, never raw model output", async (t) => {
+  const dataDir = await temporaryDirectory(t);
+  const clock = new FakeClock();
+  let mode = "complete";
+  const monitor = await createMonitor({ clock, dataDir, listModels: async () => models, isBusy: () => false,
+    run: async () => ({ records: [{ model: models[1], status: mode === "complete" ? "completed" : "failed",
+      error: mode === "complete" ? null : "upstream unavailable", output: "RAW MODEL TEXT MUST NOT BE SAVED",
+      artwork: mode === "complete" ? { kind: "svg", code: svg } : null, endedAt: clock.now() }] }) });
+  t.after(() => monitor.close());
+  await monitor.save(config({ enabled: true }));
+  await clock.fire();
+  const saved = monitor.artwork(models[1].id);
+  assert.deepEqual(saved, { kind: "svg", code: svg, savedAt: clock.time });
+  assert.equal(JSON.stringify(monitor.snapshot()).includes(svg), false);
+  assert.equal((await readFile(join(dataDir, "monitor.json"), "utf8")).includes("RAW MODEL TEXT"), false);
+  mode = "failed";
+  await clock.fire();
+  assert.equal(monitor.snapshot().health[0].status, "failed");
+  assert.deepEqual(monitor.artwork(models[1].id), saved, "a failed run must not erase the last complete artwork");
+  const disk = JSON.parse(await readFile(join(dataDir, "monitor.json"), "utf8"));
+  assert.deepEqual(disk.health[0].lastArtwork, saved);
+  assert.equal(JSON.stringify(disk).includes("RAW MODEL TEXT"), false);
+  await monitor.close();
+  const restored = await createMonitor({ clock: new FakeClock(), dataDir, listModels: async () => models,
+    isBusy: () => false, run: async () => ({ records: [] }) });
+  t.after(() => restored.close());
+  assert.deepEqual(restored.artwork(models[1].id), saved);
+  assert.deepEqual(restored.snapshot().health[0].lastArtwork, { kind: "svg", savedAt: saved.savedAt });
+});
+
+test("does not replace a complete artwork with a warning-marked truncated result", async (t) => {
+  const dataDir = await temporaryDirectory(t);
+  const clock = new FakeClock();
+  let warning = false;
+  const monitor = await createMonitor({ clock, dataDir, listModels: async () => models, isBusy: () => false,
+    run: async () => ({ records: [{ model: models[1], status: "completed",
+      error: warning ? "模型达到输出上限，作品可能不完整；请查看原始输出。" : null,
+      artwork: { kind: "svg", code: warning ? "<svg>partial" : svg }, endedAt: clock.now() }] }) });
+  t.after(() => monitor.close());
+  await monitor.save(config({ enabled: true }));
+  await clock.fire();
+  const saved = monitor.artwork(models[1].id);
+  warning = true;
+  await clock.fire();
+  assert.deepEqual(monitor.artwork(models[1].id), saved);
+  assert.equal(monitor.snapshot().health[0].error, "模型达到输出上限，作品可能不完整；请查看原始输出。");
+});
+
+test("serves persisted monitor artwork only through the authenticated read endpoint", async (t) => {
+  const clock = new FakeClock();
+  const { api, info } = await serverFixture(t, { clock });
+  await api("monitor", config());
+  await api("monitor/toggle", { enabled: true });
+  await clock.fire();
+  const snapshot = await (await api("monitor")).json();
+  assert.equal(snapshot.health[0].lastArtwork.kind, "svg");
+  assert.equal(JSON.stringify(snapshot).includes(svg), false);
+  const artwork = await (await api(`monitor/artwork?model=${encodeURIComponent(models[1].id)}`)).json();
+  assert.equal(artwork.artwork.kind, "svg");
+  assert.equal(artwork.artwork.code, svg);
+  assert.ok(Number.isFinite(artwork.artwork.savedAt));
+  const unauthenticated = await fetch(`http://127.0.0.1:${info.port}/api/monitor/artwork?model=${encodeURIComponent(models[1].id)}`);
+  assert.equal(unauthenticated.status, 403);
+});
+
+test("bounds retained artwork to 8 MiB without dropping health summaries", async (t) => {
+  const dataDir = await temporaryDirectory(t);
+  const clock = new FakeClock();
+  const manyModels = Array.from({ length: 9 }, (_, index) => ({ id: `mock/${index}`, name: `M${index}`, provider: "Mock" }));
+  const artwork = `<svg>${"x".repeat(1_000_000 - 11)}</svg>`;
+  const monitor = await createMonitor({ clock, dataDir, listModels: async () => manyModels, isBusy: () => false,
+    run: async () => ({ records: manyModels.map((model) => ({ model, status: "completed", artwork: { kind: "svg", code: artwork } })) }) });
+  t.after(() => monitor.close());
+  await monitor.save({ ...DEFAULT_MONITOR_CONFIG, enabled: true, models: manyModels.map((model) => model.id), intervalMs: 300_000 });
+  await clock.fire();
+  const saved = JSON.parse(await readFile(join(dataDir, "monitor.json"), "utf8"));
+  assert.equal(saved.health.length, 9);
+  assert.equal(saved.health.filter((row) => row.lastArtwork).length, 8);
+  assert.equal(monitor.artwork(manyModels[8].id), null);
+  assert.equal(monitor.snapshot().health.every((row) => !Object.hasOwn(row, "code")), true);
+});
+
 test("private atomic storage restores future deadlines and overdue restarts never catch up", async (t) => {
   const dataDir = await temporaryDirectory(t);
   const clock = new FakeClock();

@@ -199,6 +199,7 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:10px}
 .monitor-record .status-pill[data-warning="true"]{background:var(--accent-soft);color:var(--accent)}
 .monitor-record-meta{color:var(--subtle);margin-top:4px;overflow-wrap:anywhere}
 .monitor-record-error{color:var(--danger);background:var(--danger-soft);padding:6px 8px;margin-top:6px;border-radius:5px;overflow-wrap:anywhere;white-space:pre-wrap}
+.monitor-record-artwork{display:inline-block;margin-top:5px}
 .monitor-round>summary{font-size:10px;cursor:pointer;overflow-wrap:anywhere;color:var(--muted);padding:2px 0}
 .monitor-round-results{padding-left:12px;border-left:2px solid var(--border);margin-top:8px}
 .monitor-health-note{margin-top:8px}

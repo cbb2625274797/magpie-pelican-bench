@@ -1,17 +1,20 @@
 {
   "name": "magpie-pelican-bench",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Magpie 原生鹈鹕骑车试验场：多模型动画对比、失败重试与定时巡检。",
   "type": "module",
   "main": "./index.mjs",
   "license": "MIT",
-  "engines": { "magpie": ">=0.1.6059" },
+  "engines": { "magpie": ">=0.1.6059", "node": ">=20" },
   "keywords": ["magpie", "magpie-plugin", "magpie-page", "svg", "benchmark"],
   "files": ["index.mjs", "lib", "ui", "page", "assets", "README.md", "LICENSE"],
   "scripts": { "test": "node --test test/*.test.mjs" },
+  "repository": { "type": "git", "url": "git+https://github.com/cbb2625274797/magpie-pelican-bench.git" },
+  "homepage": "https://github.com/cbb2625274797/magpie-pelican-bench",
+  "bugs": { "url": "https://github.com/cbb2625274797/magpie-pelican-bench/issues" },
   "magpie": {
     "name": "鹈鹕骑车试验场",
-    "summary": { "zh": "多选模型并发生成动画，失败可重试，并支持定时巡检和最近健康记录。", "en": "Compare animated pelicans, retry failures, and monitor selected Magpie models on a schedule." },
+    "summary": { "zh": "多选模型并发生成动画，失败可重试；定时巡检并保留每模型最近一次完整鹈鹕作品与健康记录。", "en": "Compare animated pelicans, retry failures, and monitor selected Magpie models with each model's latest complete pelican artwork retained." },
     "page": {
       "title": "Pelican Lab",
       "titles": { "zh": "鹈鹕骑车", "zh-TW": "鵜鶘騎車" },

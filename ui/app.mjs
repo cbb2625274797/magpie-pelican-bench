@@ -304,6 +304,28 @@ async function enlarge(row) {
   } catch (error) { notice(error.message || "预览暂不可用，可展开原文检查。", "error", "preview"); }
 }
 
+async function enlargeMonitorArtwork(row) {
+  try {
+    const result = await api(`monitor/artwork?model=${encodeURIComponent(row.model.id)}`);
+    if (!result?.artwork || !["html", "svg"].includes(result.artwork.kind) || typeof result.artwork.code !== "string") {
+      throw new APIError("没有读到已保存的鹈鹕作品。");
+    }
+    const frame = document.createElement("iframe");
+    frame.className = "preview-frame";
+    frame.title = `${row.model.name || row.model.id} 最近一次完整鹈鹕作品`;
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.referrerPolicy = "no-referrer";
+    frame.src = `data:text/html;charset=utf-8,${encodeURIComponent(previewDocument(result.artwork))}`;
+    dom["modal-title"].textContent = `${row.model.name || row.model.id} · 最近完整作品`;
+    dom["modal-mount"].replaceChildren(frame);
+    if (typeof dom["preview-modal"].showModal === "function") dom["preview-modal"].showModal();
+    else {
+      dom["preview-modal"].setAttribute("open", "");
+      dom["preview-modal"].classList.add("is-fallback");
+    }
+  } catch (error) { notice(error.message || "已保存作品暂不可用。", "error", "preview"); }
+}
+
 function createCard(row, index) {
   const fragment = dom["result-template"].content.cloneNode(true);
   const root = fragment.querySelector(".result-card");
@@ -579,6 +601,14 @@ function monitorResultNode(row, checkedAt) {
   root.append(head, element("p", "monitor-record-meta", `${model.provider || "未知提供方"} · ${model.id || ""} · ${dateTime(checkedAt ?? row.endedAt ?? row.startedAt)}`));
   // Errors and all model-supplied values are data, never HTML.
   if (row.error) root.append(element("p", "monitor-record-error", String(row.error)));
+  if (row.lastArtwork && typeof model.id === "string") {
+    const savedAt = Number.isFinite(row.lastArtwork.savedAt) ? dateTime(row.lastArtwork.savedAt) : "时间未知";
+    root.append(element("p", "monitor-record-meta", `最近完整作品：${savedAt} · 仅保存鹈鹕 HTML/SVG`));
+    const view = element("button", "text-button monitor-record-artwork", "查看最近鹈鹕作品");
+    view.type = "button";
+    view.addEventListener("click", () => { void enlargeMonitorArtwork(row); });
+    root.append(view);
+  }
   return root;
 }
 

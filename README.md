@@ -18,19 +18,19 @@
 
 ### 从 GitHub 添加
 
-公开仓库创建后，在 **Magpie → 插件 → 添加插件** 中添加：
+在 **Magpie → 插件 → 添加插件** 中添加：
 
 ```text
-github:YOUR_GITHUB_USERNAME/magpie-pelican-bench
+github:cbb2625274797/magpie-pelican-bench
 ```
 
 也可在运行 Magpie 的账户和配置环境下执行：
 
 ```sh
-magpie plugin add github:YOUR_GITHUB_USERNAME/magpie-pelican-bench
+magpie plugin add github:cbb2625274797/magpie-pelican-bench
 ```
 
-将 `YOUR_GITHUB_USERNAME` 换成仓库所有者。添加后，从 Magpie 侧栏的「插件」分组打开「鹈鹕骑车」。
+添加后，从 Magpie 侧栏的「插件」分组打开「鹈鹕骑车」。
 
 ### 从本地目录添加
 
@@ -71,7 +71,7 @@ magpie plugin add /path/to/magpie-pelican-bench
 ## 数据与隐私
 
 - 模型目录和生成请求通过本机 Magpie 网关访问。网关调用凭据只在插件服务端读取和使用，不发给浏览器或模型生成的作品。
-- 定时设置、最近 50 轮的轻量结果摘要和每模型最近状态，存放于 Magpie 配置目录下插件自己的 `pelican-bench/monitor.json`；目录权限为 `0700`，文件为 `0600`。不保存巡检作品全文，不创建系统计划任务。
+- 定时设置、最近 50 轮的轻量结果摘要、每模型最近状态及每模型最近一次完整鹈鹕 HTML/SVG 作品，存放于 Magpie 配置目录下插件自己的 `pelican-bench/monitor.json`；目录权限为 `0700`，文件为 `0600`。不保存其他原始模型文本；作品总容量上限为 8 MiB，超出时从最久未检查模型的作品开始移除，健康状态摘要仍保留。不创建系统计划任务。
 - 当前手动轮次的输出和预览只保存在插件宿主内存。下一轮开始、插件宿主重载或 Magpie 退出后会清除。
 - 不把模型生成内容当作可信代码：预览使用沙箱 iframe 和限制性 CSP，阻止访问父页面、网络连接、外部资源、表单和顶层导航。浏览器沙箱不是 CPU/内存虚拟机；异常的无限循环仍可能拖慢浏览器。
 - `auto/`、`group/` 等动态路由可能在不同请求中落到不同底层模型。模型出现在目录中不代表供应商此刻可用、已登录、有余额或免费。

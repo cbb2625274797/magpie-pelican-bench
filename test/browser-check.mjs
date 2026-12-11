@@ -199,6 +199,11 @@ try {
   assert.equal([...generations.values()].reduce((a, b) => a + b, 0), 5);
   await advanceMonitor(300_000);
   await evaluate(waitExpression(`document.querySelectorAll('#monitor-history .monitor-round').length===1 && document.getElementById('monitor-health-count').textContent==='1 个' && document.getElementById('round-status').textContent.includes('巡检')`), ready);
+  await evaluate(waitExpression(`document.querySelector('#monitor-health .monitor-record-artwork')`), ready);
+  await evaluate(`document.querySelector('#monitor-health .monitor-record-artwork').click()`, ready);
+  await evaluate(waitExpression(`document.getElementById('preview-modal').open && document.querySelector('#modal-mount iframe')?.src.startsWith('data:text/html')`), ready);
+  assert.equal(await evaluate(`document.querySelector('#modal-mount iframe').getAttribute('sandbox')`, ready), "allow-scripts");
+  await evaluate(`document.getElementById('close-modal').click()`, ready);
   assert.deepEqual(Object.fromEntries(generations), { "mock/svg": 2, "mock/html": 1, "mock/error": 3 });
   assert.equal(await evaluate(`document.querySelectorAll('#model-list .model-row input:checked').length`, ready), 3);
   await evaluate(`document.getElementById('monitor-toggle').click()`, ready);

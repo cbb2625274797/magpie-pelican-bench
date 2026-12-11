@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Persist each model's latest complete pelican artwork alongside its health record, with authenticated on-demand preview and an 8 MiB total storage bound.
+- Preserve the last complete artwork when a later scheduled check fails; raw non-artwork output remains transient.
+
 ## 0.2.1
 
 - Add retry for one failed model or all retryable results while preserving successful results.
